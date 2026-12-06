@@ -8,7 +8,7 @@
 #import <PhotosUI/PhotosUI.h>
 #import <objc/runtime.h>
 
-static NSString * const kPPFirstLaunchGuideShownKey = @"PPFirstLaunchGuideShown";
+static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
 
 static void PPApplyWallpaperPackageAtURL(UIViewController *hostVC, NSURL *fileURL) {
     if (!fileURL || !hostVC) return;
@@ -89,11 +89,11 @@ static void PPApplyWallpaperPackageAtURL(UIViewController *hostVC, NSURL *fileUR
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [titleLbl.topAnchor constraintEqualToAnchor:safe.topAnchor constant:16],
+        [titleLbl.topAnchor constraintEqualToAnchor:safe.topAnchor constant:24],
         [titleLbl.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [titleLbl.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
 
-        [galleryBtn.topAnchor constraintEqualToAnchor:titleLbl.bottomAnchor constant:28],
+        [galleryBtn.topAnchor constraintEqualToAnchor:titleLbl.bottomAnchor constant:44],
         [galleryBtn.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [galleryBtn.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         [galleryBtn.heightAnchor constraintEqualToConstant:52],
@@ -522,13 +522,18 @@ decideDestinationUsingResponse:(NSURLResponse *)response
 }
 
 - (void)didTapReplayGuide {
-    [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kPPFirstLaunchGuideShownKey];
+    [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kPPWelcomeShownKey];
     if ([self.tabBarController isKindOfClass:[RootTabBarController class]]) {
         RootTabBarController *root = (RootTabBarController *)self.tabBarController;
         root.selectedIndex = 0;
         [root refreshDockSelection];
+        [self didTapBack];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [root presentWelcomePresentation];
+        });
+    } else {
+        [self didTapBack];
     }
-    [self didTapBack];
 }
 
 - (void)didTapClearCache {
@@ -580,7 +585,6 @@ decideDestinationUsingResponse:(NSURLResponse *)response
 @property (nonatomic, strong) UIButton *selectTendiesButton;
 @property (nonatomic, strong) UILabel *actionsHeaderLabel;
 @property (nonatomic, strong) UIButton *resetCollectionsButton;
-@property (nonatomic, strong) UIView *onboardingBannerView;
 @end
 
 @implementation PocketPosterHomeViewController
@@ -640,8 +644,6 @@ decideDestinationUsingResponse:(NSURLResponse *)response
     self.versionLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     [self.contentView addSubview:self.versionLabel];
 
-    [self buildOnboardingBannerIfNeeded];
-
     self.selectTendiesButton = [self buildActionCardWithTitle:NSLocalizedString(@"Выбрать Tendies", nil)
                                                   systemImage:@"doc.badge.plus"
                                                     textColor:[UIColor colorWithRed:0.15 green:0.68 blue:0.32 alpha:1.0]
@@ -670,9 +672,9 @@ decideDestinationUsingResponse:(NSURLResponse *)response
     [self.contentView addSubview:self.resetCollectionsButton];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    UIView *anchorBelowVersion = self.onboardingBannerView ?: self.versionLabel;
 
-    NSMutableArray<NSLayoutConstraint *> *constraints = [NSMutableArray arrayWithArray:@[
+    // Увеличенные вертикальные отступы смещают блок кнопок ближе к нижней части экрана
+    [NSLayoutConstraint activateConstraints:@[
         [self.scrollView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.scrollView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.scrollView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
@@ -684,7 +686,7 @@ decideDestinationUsingResponse:(NSURLResponse *)response
         [self.contentView.bottomAnchor constraintEqualToAnchor:self.scrollView.bottomAnchor],
         [self.contentView.widthAnchor constraintEqualToAnchor:self.scrollView.widthAnchor],
 
-        [self.compassButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
+        [self.compassButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:16],
         [self.compassButton.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.compassButton.widthAnchor constraintEqualToConstant:36],
         [self.compassButton.heightAnchor constraintEqualToConstant:36],
@@ -694,35 +696,25 @@ decideDestinationUsingResponse:(NSURLResponse *)response
         [self.gearButton.widthAnchor constraintEqualToConstant:36],
         [self.gearButton.heightAnchor constraintEqualToConstant:36],
 
-        [self.titleLabel.topAnchor constraintEqualToAnchor:self.compassButton.bottomAnchor constant:16],
+        [self.titleLabel.topAnchor constraintEqualToAnchor:self.compassButton.bottomAnchor constant:44],
         [self.titleLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.titleLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
 
-        [infoIcon.topAnchor constraintEqualToAnchor:self.titleLabel.bottomAnchor constant:24],
+        [infoIcon.topAnchor constraintEqualToAnchor:self.titleLabel.bottomAnchor constant:36],
         [infoIcon.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:36],
         [infoIcon.widthAnchor constraintEqualToConstant:16],
         [infoIcon.heightAnchor constraintEqualToConstant:16],
 
         [self.versionLabel.centerYAnchor constraintEqualToAnchor:infoIcon.centerYAnchor],
         [self.versionLabel.leadingAnchor constraintEqualToAnchor:infoIcon.trailingAnchor constant:12],
-        [self.versionLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16]
-    ]];
+        [self.versionLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
 
-    if (self.onboardingBannerView) {
-        [constraints addObjectsFromArray:@[
-            [self.onboardingBannerView.topAnchor constraintEqualToAnchor:self.versionLabel.bottomAnchor constant:16],
-            [self.onboardingBannerView.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
-            [self.onboardingBannerView.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16]
-        ]];
-    }
-
-    [constraints addObjectsFromArray:@[
-        [self.selectTendiesButton.topAnchor constraintEqualToAnchor:anchorBelowVersion.bottomAnchor constant:18],
+        [self.selectTendiesButton.topAnchor constraintEqualToAnchor:self.versionLabel.bottomAnchor constant:48],
         [self.selectTendiesButton.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.selectTendiesButton.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
         [self.selectTendiesButton.heightAnchor constraintEqualToConstant:66],
 
-        [wrenchIcon.topAnchor constraintEqualToAnchor:self.selectTendiesButton.bottomAnchor constant:32],
+        [wrenchIcon.topAnchor constraintEqualToAnchor:self.selectTendiesButton.bottomAnchor constant:44],
         [wrenchIcon.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:36],
         [wrenchIcon.widthAnchor constraintEqualToConstant:16],
         [wrenchIcon.heightAnchor constraintEqualToConstant:16],
@@ -731,82 +723,18 @@ decideDestinationUsingResponse:(NSURLResponse *)response
         [self.actionsHeaderLabel.leadingAnchor constraintEqualToAnchor:wrenchIcon.trailingAnchor constant:12],
         [self.actionsHeaderLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
 
-        [self.resetCollectionsButton.topAnchor constraintEqualToAnchor:wrenchIcon.bottomAnchor constant:16],
+        [self.resetCollectionsButton.topAnchor constraintEqualToAnchor:wrenchIcon.bottomAnchor constant:24],
         [self.resetCollectionsButton.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.resetCollectionsButton.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
         [self.resetCollectionsButton.heightAnchor constraintEqualToConstant:66],
-        [self.resetCollectionsButton.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-28]
+        [self.resetCollectionsButton.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-36]
     ]];
-
-    [NSLayoutConstraint activateConstraints:constraints];
 
     dispatch_async(BQWorkQueue(), ^{
         BQCoreInit();
         [EscapeEngine probeSurface];
         [EscapeEngine posterBoardContainer];
     });
-}
-
-- (void)buildOnboardingBannerIfNeeded {
-    if ([[NSUserDefaults standardUserDefaults] boolForKey:kPPFirstLaunchGuideShownKey]) {
-        return;
-    }
-
-    UIView *card = [[UIView alloc] init];
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    card.backgroundColor = [UIColor whiteColor];
-    card.layer.cornerRadius = 14;
-    card.layer.borderWidth = 1.0;
-    card.layer.borderColor = [UIColor colorWithWhite:0.0 alpha:0.06].CGColor;
-    [self.contentView addSubview:card];
-    self.onboardingBannerView = card;
-
-    UILabel *titleLbl = [[UILabel alloc] init];
-    titleLbl.translatesAutoresizingMaskIntoConstraints = NO;
-    titleLbl.text = NSLocalizedString(@"Как пользоваться", nil);
-    titleLbl.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
-    titleLbl.textColor = [UIColor blackColor];
-    [card addSubview:titleLbl];
-
-    UILabel *bodyLbl = [[UILabel alloc] init];
-    bodyLbl.translatesAutoresizingMaskIntoConstraints = NO;
-    bodyLbl.text = NSLocalizedString(
-        @"1. Выбери .tendies через «Выбрать Tendies» или скачай во вкладке «Исследуйте».\n"
-        @"2. Обои применяются сразу без лишних окон.",
-        nil
-    );
-    bodyLbl.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
-    bodyLbl.textColor = [UIColor secondaryLabelColor];
-    bodyLbl.numberOfLines = 0;
-    [card addSubview:bodyLbl];
-
-    UIButton *okBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    okBtn.translatesAutoresizingMaskIntoConstraints = NO;
-    [okBtn setTitle:NSLocalizedString(@"Понятно", nil) forState:UIControlStateNormal];
-    okBtn.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-    [okBtn addTarget:self action:@selector(didDismissOnboarding) forControlEvents:UIControlEventTouchUpInside];
-    [card addSubview:okBtn];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [titleLbl.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
-        [titleLbl.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
-        [titleLbl.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
-
-        [bodyLbl.topAnchor constraintEqualToAnchor:titleLbl.bottomAnchor constant:6],
-        [bodyLbl.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
-        [bodyLbl.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
-
-        [okBtn.topAnchor constraintEqualToAnchor:bodyLbl.bottomAnchor constant:6],
-        [okBtn.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
-        [okBtn.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-10]
-    ]];
-}
-
-- (void)didDismissOnboarding {
-    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:kPPFirstLaunchGuideShownKey];
-    [self.onboardingBannerView removeFromSuperview];
-    self.onboardingBannerView = nil;
-    [self.view setNeedsLayout];
 }
 
 - (UIButton *)buildActionCardWithTitle:(NSString *)title
