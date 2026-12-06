@@ -17,48 +17,65 @@ static void PPOpenExternalURLString(NSString *urlString) {
     }
 }
 
+static NSURL * PPCopyToLocalImportsIfNeeded(NSURL *sourceURL) {
+    if (!sourceURL) return nil;
+    BOOL secured = [sourceURL startAccessingSecurityScopedResource];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSURL *docsURL = [[fm URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask] firstObject];
+    NSURL *importsDir = [docsURL URLByAppendingPathComponent:@"PocketPosterImports" isDirectory:YES];
+    [fm createDirectoryAtURL:importsDir withIntermediateDirectories:YES attributes:nil error:nil];
+
+    NSString *baseName = sourceURL.lastPathComponent.length ? sourceURL.lastPathComponent : @"wallpaper.tendies";
+    NSURL *dstURL = [importsDir URLByAppendingPathComponent:baseName];
+    [fm removeItemAtURL:dstURL error:nil];
+
+    BOOL copied = NO;
+    NSError *err = nil;
+    if ([sourceURL.path isEqualToString:dstURL.path]) {
+        copied = [fm fileExistsAtPath:dstURL.path];
+    } else {
+        copied = [fm copyItemAtURL:sourceURL toURL:dstURL error:&err];
+        if (!copied) {
+            NSData *data = [NSData dataWithContentsOfURL:sourceURL options:0 error:nil];
+            if (data.length > 0) {
+                copied = [data writeToURL:dstURL atomically:YES];
+            }
+        }
+    }
+
+    if (secured) {
+        [sourceURL stopAccessingSecurityScopedResource];
+    }
+    return copied ? dstURL : sourceURL;
+}
+
 static void PPApplyWallpaperPackageAtURL(UIViewController *hostVC, NSURL *fileURL) {
     if (!fileURL || !hostVC) return;
 
-    BQBusyView *busy = [BQBusyView showInView:hostVC.view text:NSLocalizedString(@"Применение обоев...", nil)];
+    BQBusyView *busy = [BQBusyView showInView:hostVC.view text:NSLocalizedString(@"Импорт и применение...", nil)];
     dispatch_async(BQWorkQueue(), ^{
+        NSURL *localURL = PPCopyToLocalImportsIfNeeded(fileURL);
         BQCoreInit();
         int installedCount = 0;
         NSString *err = nil;
-        BOOL ok = BQApplyTendies(fileURL, &installedCount, &err);
+        BOOL ok = BQApplyTendies(localURL, &installedCount, &err);
         if (ok) {
             BQOpenPosterBoard();
         }
 
-        // Сохраняем копию в локальную папку Documents/PocketPosterImports для работы вне контейнеров оболочек
-        NSString *savedName = nil;
-        if (!ok) {
-            NSFileManager *fm = [NSFileManager defaultManager];
-            NSURL *docsURL = [[fm URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask] firstObject];
-            NSURL *importsDir = [docsURL URLByAppendingPathComponent:@"PocketPosterImports" isDirectory:YES];
-            [fm createDirectoryAtURL:importsDir withIntermediateDirectories:YES attributes:nil error:nil];
-
-            NSString *baseName = fileURL.lastPathComponent.length ? fileURL.lastPathComponent : @"wallpaper.tendies";
-            NSURL *dstURL = [importsDir URLByAppendingPathComponent:baseName];
-            [fm removeItemAtURL:dstURL error:nil];
-            if ([fm copyItemAtURL:fileURL toURL:dstURL error:nil]) {
-                savedName = baseName;
-            }
-        }
-
         dispatch_async(dispatch_get_main_queue(), ^{
             [busy hide];
-            if (!ok) {
-                if (savedName.length) {
-                    NSString *msg = [NSString stringWithFormat:
-                        NSLocalizedString(@"Файл сохранён в PocketPosterImports: %@", nil),
-                        savedName];
-                    BQAlert(hostVC, NSLocalizedString(@"Сохранено", nil), msg);
-                } else {
-                    BQAlert(hostVC,
-                            NSLocalizedString(@"Ошибка применения", nil),
-                            err ?: NSLocalizedString(@"Не удалось применить файл.", nil));
-                }
+            if (ok) {
+                BQAlert(hostVC,
+                        NSLocalizedString(@"Готово", nil),
+                        NSLocalizedString(@"Файл .tendies импортирован и применён.", nil));
+            } else {
+                NSString *fileName = localURL.lastPathComponent ?: @"file.tendies";
+                NSString *msg = [NSString stringWithFormat:
+                    NSLocalizedString(@"Файл сохранён в PocketPosterImports (%@).\n%@", nil),
+                    fileName,
+                    err ?: NSLocalizedString(@"Применение через системный контейнер недоступно в песочнице.", nil)];
+                BQAlert(hostVC, NSLocalizedString(@"Импортировано", nil), msg);
             }
         });
     });
@@ -267,22 +284,18 @@ decideDestinationUsingResponse:(NSURLResponse *)response
     NSArray<NSDictionary *> *links = @[
         @{
             @"title": @"Telegram: @ios_slide",
-            @"url": @"https://t.me/ios_slide",
             @"sel": NSStringFromSelector(@selector(openTGUser))
         },
         @{
             @"title": @"Telegram канал: @iostechdrisna",
-            @"url": @"https://t.me/iostechdrisna",
             @"sel": NSStringFromSelector(@selector(openTGChannel))
         },
         @{
             @"title": @"Друг в Telegram: @blin4k777",
-            @"url": @"https://t.me/blin4k777",
             @"sel": NSStringFromSelector(@selector(openFriendTG))
         },
         @{
             @"title": @"TikTok: @iosslide",
-            @"url": @"https://www.tiktok.com/@iosslide?_r=1&_t=ZS-9C0eWK7iJg0",
             @"sel": NSStringFromSelector(@selector(openTikTok))
         }
     ];
@@ -349,7 +362,7 @@ decideDestinationUsingResponse:(NSURLResponse *)response
 
 @end
 
-#pragma mark - Настройки (блок ДЕЙСТВИЯ + кнопка Info)
+#pragma mark - Настройки
 
 @interface PocketPosterSettingsViewController : UIViewController
 @end
@@ -675,12 +688,17 @@ decideDestinationUsingResponse:(NSURLResponse *)response
     [self.contentView addSubview:self.resetCollectionsButton];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    UIView *dockAnchorView = nil;
+    if ([self.tabBarController respondsToSelector:@selector(flatDockView)]) {
+        dockAnchorView = [self.tabBarController valueForKey:@"flatDockView"];
+    }
+    NSLayoutYAxisAnchor *bottomLimitAnchor = dockAnchorView ? dockAnchorView.topAnchor : safe.bottomAnchor;
 
     [NSLayoutConstraint activateConstraints:@[
         [self.scrollView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.scrollView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.scrollView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.scrollView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        [self.scrollView.bottomAnchor constraintEqualToAnchor:bottomLimitAnchor],
 
         [self.contentView.topAnchor constraintEqualToAnchor:self.scrollView.topAnchor],
         [self.contentView.leadingAnchor constraintEqualToAnchor:self.scrollView.leadingAnchor],
@@ -698,11 +716,11 @@ decideDestinationUsingResponse:(NSURLResponse *)response
         [self.gearButton.widthAnchor constraintEqualToConstant:36],
         [self.gearButton.heightAnchor constraintEqualToConstant:36],
 
-        [self.titleLabel.topAnchor constraintEqualToAnchor:self.githubButton.bottomAnchor constant:24],
+        [self.titleLabel.topAnchor constraintEqualToAnchor:self.githubButton.bottomAnchor constant:20],
         [self.titleLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.titleLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
 
-        [infoIcon.topAnchor constraintEqualToAnchor:self.titleLabel.bottomAnchor constant:26],
+        [infoIcon.topAnchor constraintEqualToAnchor:self.titleLabel.bottomAnchor constant:22],
         [infoIcon.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:36],
         [infoIcon.widthAnchor constraintEqualToConstant:16],
         [infoIcon.heightAnchor constraintEqualToConstant:16],
@@ -711,12 +729,12 @@ decideDestinationUsingResponse:(NSURLResponse *)response
         [self.versionLabel.leadingAnchor constraintEqualToAnchor:infoIcon.trailingAnchor constant:12],
         [self.versionLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
 
-        [self.selectTendiesButton.topAnchor constraintEqualToAnchor:self.versionLabel.bottomAnchor constant:26],
+        [self.selectTendiesButton.topAnchor constraintEqualToAnchor:self.versionLabel.bottomAnchor constant:24],
         [self.selectTendiesButton.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.selectTendiesButton.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
         [self.selectTendiesButton.heightAnchor constraintEqualToConstant:66],
 
-        [wrenchIcon.topAnchor constraintEqualToAnchor:self.selectTendiesButton.bottomAnchor constant:32],
+        [wrenchIcon.topAnchor constraintEqualToAnchor:self.selectTendiesButton.bottomAnchor constant:28],
         [wrenchIcon.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:36],
         [wrenchIcon.widthAnchor constraintEqualToConstant:16],
         [wrenchIcon.heightAnchor constraintEqualToConstant:16],
@@ -725,11 +743,11 @@ decideDestinationUsingResponse:(NSURLResponse *)response
         [self.actionsHeaderLabel.leadingAnchor constraintEqualToAnchor:wrenchIcon.trailingAnchor constant:12],
         [self.actionsHeaderLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
 
-        [self.resetCollectionsButton.topAnchor constraintEqualToAnchor:wrenchIcon.bottomAnchor constant:16],
+        [self.resetCollectionsButton.topAnchor constraintEqualToAnchor:wrenchIcon.bottomAnchor constant:14],
         [self.resetCollectionsButton.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.resetCollectionsButton.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
         [self.resetCollectionsButton.heightAnchor constraintEqualToConstant:66],
-        [self.resetCollectionsButton.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-28]
+        [self.resetCollectionsButton.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-18]
     ]];
 
     dispatch_async(BQWorkQueue(), ^{
@@ -806,9 +824,16 @@ decideDestinationUsingResponse:(NSURLResponse *)response
 }
 
 - (void)didTapSelectTendies {
-    NSMutableArray<UTType *> *types = [NSMutableArray arrayWithObject:UTTypeZIP];
-    UTType *tendiesType = [UTType importedTypeWithIdentifier:@"com.pocketposter.tendies" conformingToType:UTTypeZIP];
-    if (tendiesType) [types addObject:tendiesType];
+    NSMutableArray<UTType *> *types = [NSMutableArray arrayWithArray:@[
+        UTTypeItem,
+        UTTypeData,
+        UTTypeArchive,
+        UTTypeZIP
+    ]];
+    UTType *tendiesType = [UTType importedTypeWithIdentifier:@"com.pocketposter.tendies" conformingToType:UTTypeArchive];
+    if (tendiesType) {
+        [types insertObject:tendiesType atIndex:0];
+    }
 
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:types asCopy:YES];
     picker.delegate = self;
