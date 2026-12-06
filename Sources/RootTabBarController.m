@@ -6,15 +6,172 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
 
+static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
+
 @interface PocketPosterExploreViewController : UIViewController <WKNavigationDelegate, WKDownloadDelegate>
 @end
 
 @interface PocketPosterVideoViewController : UIViewController <PHPickerViewControllerDelegate, UIDocumentPickerDelegate>
 @end
 
+@interface PPWelcomeSheetViewController : UIViewController
+@end
+
+@implementation PPWelcomeSheetViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor colorWithRed:0.965 green:0.969 blue:0.980 alpha:1.0];
+    UIColor *appleBlue = [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];
+
+    UILabel *badge = [[UILabel alloc] init];
+    badge.translatesAutoresizingMaskIntoConstraints = NO;
+    badge.text = NSLocalizedString(@"ДОБРО ПОЖАЛОВАТЬ В", nil);
+    badge.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
+    badge.textColor = appleBlue;
+    badge.textAlignment = NSTextAlignmentCenter;
+    [self.view addSubview:badge];
+
+    UILabel *title = [[UILabel alloc] init];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.text = @"Pocket Poster";
+    title.font = [UIFont systemFontOfSize:34 weight:UIFontWeightBold];
+    title.textColor = [UIColor blackColor];
+    title.textAlignment = NSTextAlignmentCenter;
+    [self.view addSubview:title];
+
+    UILabel *subtitle = [[UILabel alloc] init];
+    subtitle.translatesAutoresizingMaskIntoConstraints = NO;
+    subtitle.text = NSLocalizedString(@"Быстрая установка обоев и видео без лишних шагов.", nil);
+    subtitle.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    subtitle.textColor = [UIColor secondaryLabelColor];
+    subtitle.numberOfLines = 0;
+    subtitle.textAlignment = NSTextAlignmentCenter;
+    [self.view addSubview:subtitle];
+
+    NSArray<NSDictionary *> *items = @[
+        @{
+            @"icon": @"doc.badge.plus",
+            @"tint": [UIColor colorWithRed:0.15 green:0.68 blue:0.32 alpha:1.0],
+            @"title": NSLocalizedString(@"Архивы .tendies / .zip", nil),
+            @"desc": NSLocalizedString(@"Выбирай готовые пакеты на главной и применяй сразу.", nil)
+        },
+        @{
+            @"icon": @"camera.fill",
+            @"tint": appleBlue,
+            @"title": NSLocalizedString(@"Своё видео", nil),
+            @"desc": NSLocalizedString(@"Импортируй ролики из галереи или Файлов во вкладке «Видео».", nil)
+        },
+        @{
+            @"icon": @"safari.fill",
+            @"tint": [UIColor colorWithRed:0.92 green:0.45 blue:0.10 alpha:1.0],
+            @"title": NSLocalizedString(@"Каталог обоев", nil),
+            @"desc": NSLocalizedString(@"Скачивай паки во вкладке «Исследуйте» с автоприменением.", nil)
+        }
+    ];
+
+    UIStackView *listStack = [[UIStackView alloc] init];
+    listStack.translatesAutoresizingMaskIntoConstraints = NO;
+    listStack.axis = UILayoutConstraintAxisVertical;
+    listStack.spacing = 12;
+    [self.view addSubview:listStack];
+
+    for (NSDictionary *item in items) {
+        UIView *card = [[UIView alloc] init];
+        card.translatesAutoresizingMaskIntoConstraints = NO;
+        card.backgroundColor = [UIColor whiteColor];
+        card.layer.cornerRadius = 14;
+        card.layer.borderWidth = 1.0;
+        card.layer.borderColor = [UIColor colorWithWhite:0.0 alpha:0.06].CGColor;
+
+        UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold];
+        UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:item[@"icon"] withConfiguration:cfg]];
+        iv.translatesAutoresizingMaskIntoConstraints = NO;
+        iv.tintColor = item[@"tint"];
+        iv.contentMode = UIViewContentModeScaleAspectFit;
+
+        UILabel *tLbl = [[UILabel alloc] init];
+        tLbl.translatesAutoresizingMaskIntoConstraints = NO;
+        tLbl.text = item[@"title"];
+        tLbl.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+        tLbl.textColor = [UIColor blackColor];
+
+        UILabel *dLbl = [[UILabel alloc] init];
+        dLbl.translatesAutoresizingMaskIntoConstraints = NO;
+        dLbl.text = item[@"desc"];
+        dLbl.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
+        dLbl.textColor = [UIColor secondaryLabelColor];
+        dLbl.numberOfLines = 0;
+
+        [card addSubview:iv];
+        [card addSubview:tLbl];
+        [card addSubview:dLbl];
+
+        [NSLayoutConstraint activateConstraints:@[
+            [iv.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
+            [iv.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+            [iv.widthAnchor constraintEqualToConstant:26],
+            [iv.heightAnchor constraintEqualToConstant:26],
+
+            [tLbl.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
+            [tLbl.leadingAnchor constraintEqualToAnchor:iv.trailingAnchor constant:12],
+            [tLbl.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
+
+            [dLbl.topAnchor constraintEqualToAnchor:tLbl.bottomAnchor constant:2],
+            [dLbl.leadingAnchor constraintEqualToAnchor:iv.trailingAnchor constant:12],
+            [dLbl.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
+            [dLbl.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12]
+        ]];
+
+        [listStack addArrangedSubview:card];
+    }
+
+    UIButton *startBtn = [UIButton buttonWithType:UIButtonTypeSystem];
+    startBtn.translatesAutoresizingMaskIntoConstraints = NO;
+    startBtn.backgroundColor = appleBlue;
+    startBtn.tintColor = [UIColor whiteColor];
+    startBtn.layer.cornerRadius = 14;
+    [startBtn setTitle:NSLocalizedString(@"Продолжить", nil) forState:UIControlStateNormal];
+    startBtn.titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+    [startBtn addTarget:self action:@selector(didTapContinue) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:startBtn];
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [badge.topAnchor constraintEqualToAnchor:safe.topAnchor constant:24],
+        [badge.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
+        [badge.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-20],
+
+        [title.topAnchor constraintEqualToAnchor:badge.bottomAnchor constant:4],
+        [title.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
+        [title.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-20],
+
+        [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:8],
+        [subtitle.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:24],
+        [subtitle.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-24],
+
+        [listStack.topAnchor constraintEqualToAnchor:subtitle.bottomAnchor constant:24],
+        [listStack.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [listStack.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+
+        [startBtn.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [startBtn.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [startBtn.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-18],
+        [startBtn.heightAnchor constraintEqualToConstant:52]
+    ]];
+}
+
+- (void)didTapContinue {
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:kPPWelcomeShownKey];
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+@end
+
 @interface RootTabBarController ()
 @property (nonatomic, strong) UIView *flatDockView;
 @property (nonatomic, strong) NSArray<UIButton *> *dockButtons;
+@property (nonatomic, assign) BOOL didCheckWelcome;
 @end
 
 @implementation RootTabBarController
@@ -49,6 +206,23 @@
 
     [self buildFlatBottomDock];
     [self refreshDockSelection];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (!self.didCheckWelcome) {
+        self.didCheckWelcome = YES;
+        if (![[NSUserDefaults standardUserDefaults] boolForKey:kPPWelcomeShownKey]) {
+            [self presentWelcomePresentation];
+        }
+    }
+}
+
+- (void)presentWelcomePresentation {
+    if (self.presentedViewController) return;
+    PPWelcomeSheetViewController *welcome = [[PPWelcomeSheetViewController alloc] init];
+    welcome.modalPresentationStyle = UIModalPresentationPageSheet;
+    [self presentViewController:welcome animated:YES completion:nil];
 }
 
 - (void)viewDidLayoutSubviews {
