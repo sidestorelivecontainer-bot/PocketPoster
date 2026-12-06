@@ -2,4 +2,5 @@
 #import <UIKit/UIKit.h>
 
 @interface RootTabBarController : UITabBarController
+- (void)refreshDockSelection;
 @end
