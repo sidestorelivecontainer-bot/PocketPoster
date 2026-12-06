@@ -14,7 +14,6 @@
 @property (nonatomic, strong) UIButton *selectTendiesButton;
 @property (nonatomic, strong) UILabel *actionsHeaderLabel;
 @property (nonatomic, strong) UIButton *resetCollectionsButton;
-@property (nonatomic, strong) UILabel *statusLabel;
 @end
 
 @implementation PocketPosterHomeViewController
@@ -29,24 +28,24 @@
     self.scrollView = [[UIScrollView alloc] init];
     self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
     self.scrollView.alwaysBounceVertical = YES;
+    self.scrollView.backgroundColor = bgColor;
     [self.view addSubview:self.scrollView];
 
     self.contentView = [[UIView alloc] init];
     self.contentView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.contentView.backgroundColor = bgColor;
     [self.scrollView addSubview:self.contentView];
 
     UIColor *appleBlue = [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];
 
-    // Top-left compass button
     self.compassButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.compassButton.translatesAutoresizingMaskIntoConstraints = NO;
-    UIImageSymbolConfiguration *topIconCfg = [UIImageSymbolConfiguration configurationWithPointSize:26 weight:UIImageSymbolWeightRegular];
+    UIImageSymbolConfiguration *topIconCfg = [UIImageSymbolConfiguration configurationWithPointSize:25 weight:UIImageSymbolWeightRegular];
     [self.compassButton setImage:[UIImage systemImageNamed:@"safari" withConfiguration:topIconCfg] forState:UIControlStateNormal];
     self.compassButton.tintColor = appleBlue;
     [self.compassButton addTarget:self action:@selector(didTapCompass) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:self.compassButton];
 
-    // Top-right gear button
     self.gearButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.gearButton.translatesAutoresizingMaskIntoConstraints = NO;
     [self.gearButton setImage:[UIImage systemImageNamed:@"gearshape" withConfiguration:topIconCfg] forState:UIControlStateNormal];
@@ -54,7 +53,6 @@
     [self.gearButton addTarget:self action:@selector(didTapGear) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:self.gearButton];
 
-    // Large Title: "Pocket Poster"
     self.titleLabel = [[UILabel alloc] init];
     self.titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.titleLabel.text = @"Pocket Poster";
@@ -62,7 +60,6 @@
     self.titleLabel.font = [UIFont systemFontOfSize:36 weight:UIFontWeightBold];
     [self.contentView addSubview:self.titleLabel];
 
-    // Info icon + version subtitle: "i  ВЕРСИЯ 3.2.2 (BETA 3)"
     UIImageView *infoIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"info.circle.fill"]];
     infoIcon.translatesAutoresizingMaskIntoConstraints = NO;
     infoIcon.tintColor = [UIColor systemGrayColor];
@@ -76,15 +73,13 @@
     self.versionLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     [self.contentView addSubview:self.versionLabel];
 
-    // Primary green pill card: "Выбрать Tendies"
     self.selectTendiesButton = [self buildActionCardWithTitle:NSLocalizedString(@"Выбрать Tendies", nil)
                                                   systemImage:@"doc.badge.plus"
-                                                    textColor:[UIColor colorWithRed:0.18 green:0.74 blue:0.36 alpha:1.0]
+                                                    textColor:[UIColor colorWithRed:0.15 green:0.68 blue:0.32 alpha:1.0]
                                                      pillFill:[UIColor colorWithRed:0.831 green:0.953 blue:0.855 alpha:1.0]];
     [self.selectTendiesButton addTarget:self action:@selector(didTapSelectTendies) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:self.selectTendiesButton];
 
-    // Section header: wrench icon + "ДЕЙСТВИЯ"
     UIImageView *wrenchIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"wrench.and.screwdriver"]];
     wrenchIcon.translatesAutoresizingMaskIntoConstraints = NO;
     wrenchIcon.tintColor = [UIColor secondaryLabelColor];
@@ -98,22 +93,12 @@
     self.actionsHeaderLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
     [self.contentView addSubview:self.actionsHeaderLabel];
 
-    // Destructive coral/pink pill card: "Сбросить коллекции"
     self.resetCollectionsButton = [self buildActionCardWithTitle:NSLocalizedString(@"Сбросить коллекции", nil)
                                                       systemImage:@"arrow.counterclockwise.circle"
-                                                        textColor:[UIColor colorWithRed:0.98 green:0.29 blue:0.25 alpha:1.0]
+                                                        textColor:[UIColor colorWithRed:0.92 green:0.24 blue:0.21 alpha:1.0]
                                                          pillFill:[UIColor colorWithRed:0.996 green:0.851 blue:0.847 alpha:1.0]];
     [self.resetCollectionsButton addTarget:self action:@selector(didTapResetCollections) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:self.resetCollectionsButton];
-
-    // Compact status indicator below actions
-    self.statusLabel = [[UILabel alloc] init];
-    self.statusLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    self.statusLabel.textColor = [UIColor secondaryLabelColor];
-    self.statusLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
-    self.statusLabel.numberOfLines = 0;
-    self.statusLabel.textAlignment = NSTextAlignmentCenter;
-    [self.contentView addSubview:self.statusLabel];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
@@ -169,23 +154,13 @@
         [self.resetCollectionsButton.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
         [self.resetCollectionsButton.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
         [self.resetCollectionsButton.heightAnchor constraintEqualToConstant:66],
-
-        [self.statusLabel.topAnchor constraintEqualToAnchor:self.resetCollectionsButton.bottomAnchor constant:16],
-        [self.statusLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:20],
-        [self.statusLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-20],
-        [self.statusLabel.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-24]
+        [self.resetCollectionsButton.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-28]
     ]];
 
     dispatch_async(BQWorkQueue(), ^{
-        BOOL ready = BQCoreInit();
-        NSDictionary *surface = [EscapeEngine probeSurface];
-        NSString *pb = [EscapeEngine posterBoardContainer];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            self.statusLabel.text = [NSString stringWithFormat:@"Escape engine: %@ | Group: %@ | PosterBoard: %@",
-                                     ready ? @"ready" : @"standby",
-                                     surface[@"group_id"] ?: @"n/a",
-                                     pb ? @"found" : @"auto"];
-        });
+        BQCoreInit();
+        [EscapeEngine probeSurface];
+        [EscapeEngine posterBoardContainer];
     });
 }
 
@@ -198,6 +173,8 @@
     outer.backgroundColor = [UIColor whiteColor];
     outer.layer.cornerRadius = 16;
     outer.layer.masksToBounds = YES;
+    outer.layer.borderWidth = 1.0;
+    outer.layer.borderColor = [UIColor colorWithWhite:0.0 alpha:0.06].CGColor;
 
     UIView *innerPill = [[UIView alloc] init];
     innerPill.translatesAutoresizingMaskIntoConstraints = NO;
@@ -206,20 +183,35 @@
     innerPill.userInteractionEnabled = NO;
     [outer addSubview:innerPill];
 
-    UIImageView *iconView = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:iconName]];
+    // Контейнер по центру плашки: иконка и текст всегда ровно по центру без сдвига на разных экранах
+    UIStackView *row = [[UIStackView alloc] init];
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.spacing = 10;
+    row.userInteractionEnabled = NO;
+    [innerPill addSubview:row];
+
+    UIImageSymbolConfiguration *iconCfg = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightMedium];
+    UIImageView *iconView = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:iconName withConfiguration:iconCfg]];
     iconView.translatesAutoresizingMaskIntoConstraints = NO;
     iconView.tintColor = textColor;
     iconView.contentMode = UIViewContentModeScaleAspectFit;
     iconView.userInteractionEnabled = NO;
-    [innerPill addSubview:iconView];
+    [iconView setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [iconView setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
 
     UILabel *label = [[UILabel alloc] init];
     label.translatesAutoresizingMaskIntoConstraints = NO;
     label.text = title;
     label.textColor = textColor;
-    label.font = [UIFont systemFontOfSize:18 weight:UIFontWeightMedium];
+    label.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
     label.userInteractionEnabled = NO;
-    [innerPill addSubview:label];
+    [label setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+
+    [row addArrangedSubview:iconView];
+    [row addArrangedSubview:label];
 
     [NSLayoutConstraint activateConstraints:@[
         [innerPill.topAnchor constraintEqualToAnchor:outer.topAnchor constant:7],
@@ -227,14 +219,13 @@
         [innerPill.leadingAnchor constraintEqualToAnchor:outer.leadingAnchor constant:7],
         [innerPill.trailingAnchor constraintEqualToAnchor:outer.trailingAnchor constant:-7],
 
-        [iconView.leadingAnchor constraintEqualToAnchor:innerPill.leadingAnchor constant:110],
-        [iconView.centerYAnchor constraintEqualToAnchor:innerPill.centerYAnchor],
-        [iconView.widthAnchor constraintEqualToConstant:22],
-        [iconView.heightAnchor constraintEqualToConstant:22],
+        [row.centerXAnchor constraintEqualToAnchor:innerPill.centerXAnchor],
+        [row.centerYAnchor constraintEqualToAnchor:innerPill.centerYAnchor],
+        [row.leadingAnchor constraintGreaterThanOrEqualToAnchor:innerPill.leadingAnchor constant:16],
+        [row.trailingAnchor constraintLessThanOrEqualToAnchor:innerPill.trailingAnchor constant:-16],
 
-        [label.leadingAnchor constraintEqualToAnchor:iconView.trailingAnchor constant:14],
-        [label.centerYAnchor constraintEqualToAnchor:innerPill.centerYAnchor],
-        [label.trailingAnchor constraintEqualToAnchor:innerPill.trailingAnchor constant:-12]
+        [iconView.widthAnchor constraintEqualToConstant:22],
+        [iconView.heightAnchor constraintEqualToConstant:22]
     ]];
 
     return outer;
@@ -267,7 +258,6 @@
         dispatch_async(dispatch_get_main_queue(), ^{
             [busy hide];
             if (ok) {
-                self.statusLabel.text = [NSString stringWithFormat:@"Установлено обоев: %d", installedCount];
                 BQConfirm(self,
                           NSLocalizedString(@"Готово", nil),
                           [NSString stringWithFormat:NSLocalizedString(@"Установлено обоев: %d. Выполнить респринг для обновления PosterBoard?", nil), installedCount],
@@ -294,7 +284,6 @@
             dispatch_async(dispatch_get_main_queue(), ^{
                 [busy hide];
                 if (ok) {
-                    self.statusLabel.text = @"Коллекции PosterBoard сброшены";
                     BQAlert(self, NSLocalizedString(@"Сброшено", nil), NSLocalizedString(@"Коллекции PosterBoard успешно очищены.", nil));
                 } else {
                     BQAlert(self, NSLocalizedString(@"Ошибка сброса", nil), err ?: NSLocalizedString(@"Не удалось сбросить коллекции.", nil));
