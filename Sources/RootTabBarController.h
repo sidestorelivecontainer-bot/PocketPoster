@@ -3,4 +3,5 @@
 
 @interface RootTabBarController : UITabBarController
 - (void)refreshDockSelection;
+- (void)presentWelcomePresentation;
 @end
