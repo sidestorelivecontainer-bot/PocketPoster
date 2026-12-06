@@ -172,7 +172,6 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
     UIColor *flatBg = [UIColor colorWithRed:0.965 green:0.969 blue:0.980 alpha:1.0];
     self.view.backgroundColor = flatBg;
 
-    // Скрываем системный TabBar, чтобы убрать эффект стекла
     self.tabBar.hidden = YES;
 
     if (@available(iOS 18.0, *)) {
@@ -295,7 +294,7 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
         [dock.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [dock.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [dock.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [dock.topAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-54],
+        [dock.topAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-52],
 
         [topHairline.topAnchor constraintEqualToAnchor:dock.topAnchor],
         [topHairline.leadingAnchor constraintEqualToAnchor:dock.leadingAnchor],
@@ -307,8 +306,6 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
         [stack.trailingAnchor constraintEqualToAnchor:dock.trailingAnchor],
         [stack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]
     ]];
-
-    self.additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 54, 0);
 }
 
 - (void)didTapDockButton:(UIButton *)sender {
