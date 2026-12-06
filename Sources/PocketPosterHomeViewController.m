@@ -3,6 +3,208 @@
 #import "EscapeEngine.h"
 #import "BQUI.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <WebKit/WebKit.h>
+
+@interface PocketPosterExploreViewController : UIViewController <WKNavigationDelegate, WKDownloadDelegate>
+@property (nonatomic, strong) WKWebView *webView;
+@property (nonatomic, strong) UIProgressView *progressView;
+@end
+
+@implementation PocketPosterExploreViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    UIColor *flatBg = [UIColor colorWithRed:0.965 green:0.969 blue:0.980 alpha:1.0];
+    self.view.backgroundColor = flatBg;
+
+    UINavigationBarAppearance *navApp = [[UINavigationBarAppearance alloc] init];
+    [navApp configureWithOpaqueBackground];
+    navApp.backgroundColor = [UIColor whiteColor];
+    navApp.shadowColor = [UIColor colorWithWhite:0.0 alpha:0.12];
+    self.navigationController.navigationBar.standardAppearance = navApp;
+    self.navigationController.navigationBar.scrollEdgeAppearance = navApp;
+    self.navigationController.navigationBar.translucent = NO;
+
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
+        initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh
+                             target:self
+                             action:@selector(didTapReload)];
+
+    WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
+    cfg.allowsInlineMediaPlayback = YES;
+
+    self.webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:cfg];
+    self.webView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.webView.navigationDelegate = self;
+    self.webView.backgroundColor = flatBg;
+    self.webView.scrollView.backgroundColor = flatBg;
+    [self.view addSubview:self.webView];
+
+    self.progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleBar];
+    self.progressView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.progressView.progressTintColor = [UIColor colorWithRed:0.0 green:0.478 blue:1.0 alpha:1.0];
+    [self.view addSubview:self.progressView];
+
+    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:nil];
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.progressView.topAnchor constraintEqualToAnchor:safe.topAnchor],
+        [self.progressView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.progressView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.progressView.heightAnchor constraintEqualToConstant:2.0],
+
+        [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor],
+        [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.webView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]
+    ]];
+
+    NSURL *url = [NSURL URLWithString:@"https://cowabun.ga/wallpapers"];
+    if (url) {
+        [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+    }
+}
+
+- (void)dealloc {
+    @try {
+        [self.webView removeObserver:self forKeyPath:@"estimatedProgress"];
+    } @catch (__unused NSException *e) {}
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary<NSKeyValueChangeKey,id> *)change
+                       context:(void *)context {
+    if (object == self.webView && [keyPath isEqualToString:@"estimatedProgress"]) {
+        double p = self.webView.estimatedProgress;
+        self.progressView.hidden = (p >= 1.0);
+        [self.progressView setProgress:(float)p animated:YES];
+    }
+}
+
+- (void)didTapReload {
+    [self.webView reload];
+}
+
+- (BOOL)pp_isWallpaperFileURL:(NSURL *)url {
+    NSString *ext = url.pathExtension.lowercaseString;
+    if ([ext isEqualToString:@"tendies"] || [ext isEqualToString:@"zip"]) {
+        return YES;
+    }
+    NSString *lower = url.absoluteString.lowercaseString;
+    return [lower containsString:@".tendies"] || [lower containsString:@"/download"];
+}
+
+- (void)pp_installDownloadedFileAtURL:(NSURL *)tempFile suggestedName:(NSString *)suggestedName {
+    NSString *cleanName = suggestedName.length ? suggestedName : @"wallpaper.tendies";
+    if (![cleanName.lowercaseString hasSuffix:@".tendies"] && ![cleanName.lowercaseString hasSuffix:@".zip"]) {
+        cleanName = [cleanName stringByAppendingString:@".tendies"];
+    }
+    NSString *dstPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                         [NSString stringWithFormat:@"%@-%@", NSUUID.UUID.UUIDString, cleanName]];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    [fm removeItemAtPath:dstPath error:nil];
+    NSError *copyErr = nil;
+    if (![fm copyItemAtPath:tempFile.path toPath:dstPath error:&copyErr]) {
+        BQAlert(self, NSLocalizedString(@"Ошибка скачивания", nil), copyErr.localizedDescription ?: @"Не удалось сохранить файл.");
+        return;
+    }
+
+    NSURL *localURL = [NSURL fileURLWithPath:dstPath];
+    BQBusyView *busy = [BQBusyView showInView:self.view text:NSLocalizedString(@"Установка Tendies обоев...", nil)];
+    dispatch_async(BQWorkQueue(), ^{
+        BQCoreInit();
+        int installedCount = 0;
+        NSString *err = nil;
+        BOOL ok = BQApplyTendies(localURL, &installedCount, &err);
+        if (ok) {
+            BQOpenPosterBoard();
+        }
+        [fm removeItemAtPath:dstPath error:nil];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [busy hide];
+            if (ok) {
+                BQConfirm(self,
+                          NSLocalizedString(@"Готово", nil),
+                          [NSString stringWithFormat:NSLocalizedString(@"Установлено обоев: %d. Выполнить респринг для обновления PosterBoard?", nil), installedCount],
+                          ^{
+                    BQRespring();
+                });
+            } else {
+                BQAlert(self, NSLocalizedString(@"Ошибка установки", nil), err ?: NSLocalizedString(@"Не удалось применить скачанный архив.", nil));
+            }
+        });
+    });
+}
+
+- (void)webView:(WKWebView *)webView
+decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
+                decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    NSURL *url = navigationAction.request.URL;
+    if (!url) {
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
+    }
+    if (navigationAction.shouldPerformDownload || [self pp_isWallpaperFileURL:url]) {
+        decisionHandler(WKNavigationActionPolicyDownload);
+        return;
+    }
+    decisionHandler(WKNavigationActionPolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView
+decidePolicyForNavigationResponse:(WKNavigationResponse *)navigationResponse
+                decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
+    NSURL *url = navigationResponse.response.URL;
+    NSString *mime = navigationResponse.response.MIMEType.lowercaseString ?: @"";
+    BOOL isArchiveMIME = [mime containsString:@"zip"] || [mime containsString:@"octet-stream"];
+    if (!navigationResponse.canShowMIMEType || isArchiveMIME || (url && [self pp_isWallpaperFileURL:url])) {
+        decisionHandler(WKNavigationResponsePolicyDownload);
+        return;
+    }
+    decisionHandler(WKNavigationResponsePolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView navigationAction:(WKNavigationAction *)navigationAction didBecomeDownload:(WKDownload *)download {
+    download.delegate = self;
+}
+
+- (void)webView:(WKWebView *)webView navigationResponse:(WKNavigationResponse *)navigationResponse didBecomeDownload:(WKDownload *)download {
+    download.delegate = self;
+}
+
+- (void)download:(WKDownload *)download
+decideDestinationUsingResponse:(NSURLResponse *)response
+               suggestedFilename:(NSString *)suggestedFilename
+               completionHandler:(void (^)(NSURL * _Nullable))completionHandler {
+    NSString *safeName = suggestedFilename.length ? suggestedFilename : @"cowabunga.tendies";
+    NSString *target = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                        [NSString stringWithFormat:@"dl-%@-%@", NSUUID.UUID.UUIDString, safeName]];
+    [[NSFileManager defaultManager] removeItemAtPath:target error:nil];
+    objc_setAssociatedObject(download, "pp_dest_path", target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(download, "pp_suggested_name", safeName, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    completionHandler([NSURL fileURLWithPath:target]);
+}
+
+- (void)downloadDidFinish:(WKDownload *)download {
+    NSString *target = objc_getAssociatedObject(download, "pp_dest_path");
+    NSString *name = objc_getAssociatedObject(download, "pp_suggested_name");
+    if (target.length) {
+        [self pp_installDownloadedFileAtURL:[NSURL fileURLWithPath:target] suggestedName:name];
+        [[NSFileManager defaultManager] removeItemAtPath:target error:nil];
+    }
+}
+
+- (void)download:(WKDownload *)download didFailWithError:(NSError *)error resumeData:(NSData *)resumeData {
+    NSString *target = objc_getAssociatedObject(download, "pp_dest_path");
+    if (target.length) {
+        [[NSFileManager defaultManager] removeItemAtPath:target error:nil];
+    }
+    BQAlert(self, NSLocalizedString(@"Ошибка загрузки", nil), error.localizedDescription ?: @"Не удалось скачать файл с cowabun.ga.");
+}
+
+@end
 
 @interface PocketPosterHomeViewController () <UIDocumentPickerDelegate>
 @property (nonatomic, strong) UIScrollView *scrollView;
@@ -183,7 +385,6 @@
     innerPill.userInteractionEnabled = NO;
     [outer addSubview:innerPill];
 
-    // Контейнер по центру плашки: иконка и текст всегда ровно по центру без сдвига на разных экранах
     UIStackView *row = [[UIStackView alloc] init];
     row.translatesAutoresizingMaskIntoConstraints = NO;
     row.axis = UILayoutConstraintAxisHorizontal;
@@ -294,10 +495,13 @@
 }
 
 - (void)didTapCompass {
-    NSDictionary *probe = [EscapeEngine probeSurface];
-    NSString *msg = [NSString stringWithFormat:@"Extension Issue: %@\nExtension Consume: %@\nGroup ID: %@\nGroup Root: %@",
-                     probe[@"extension_issue"], probe[@"extension_consume"], probe[@"group_id"], probe[@"group_root"]];
-    BQAlert(self, @"Escape Surface", msg);
+    if (self.tabBarController && self.tabBarController.viewControllers.count > 2) {
+        self.tabBarController.selectedIndex = 2;
+        return;
+    }
+    PocketPosterExploreViewController *explore = [[PocketPosterExploreViewController alloc] init];
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:explore];
+    [self presentViewController:nav animated:YES completion:nil];
 }
 
 - (void)didTapGear {
