@@ -74,7 +74,7 @@
     UIStackView *stack = [[UIStackView alloc] init];
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     stack.axis = UILayoutConstraintAxisHorizontal;
-    stack.distribution = UILayoutConstraintAxisFillEqually;
+    stack.distribution = UIStackViewDistributionFillEqually;
     stack.alignment = UIStackViewAlignmentCenter;
     [dock addSubview:stack];
 
