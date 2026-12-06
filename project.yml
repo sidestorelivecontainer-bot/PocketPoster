@@ -3,18 +3,19 @@ options:
   bundleIdPrefix: com.pocketposter
   deploymentTarget:
     iOS: "16.0"
+  xcodeVersion: "16.0"
 targets:
   PocketPoster:
     type: application
     platform: iOS
     sources:
-      - path: Sources/PocketPoster
+      - path: PocketPoster/Sources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pocketposter.app
+        INFOPLIST_KEY_CFBundleDisplayName: PocketPoster
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        ENABLE_BITCODE: NO
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
-        CODE_SIGN_IDENTITY: ""
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
