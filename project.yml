@@ -9,7 +9,7 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: PocketPoster/Sources
+      - path: Sources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pocketposter.app
