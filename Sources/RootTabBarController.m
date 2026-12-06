@@ -2,16 +2,12 @@
 #import "PocketPosterHomeViewController.h"
 #import "BQUI.h"
 #import <WebKit/WebKit.h>
-#import <PhotosUI/PhotosUI.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
 
 static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
 
 @interface PocketPosterExploreViewController : UIViewController <WKNavigationDelegate, WKDownloadDelegate>
-@end
-
-@interface PocketPosterVideoViewController : UIViewController <PHPickerViewControllerDelegate, UIDocumentPickerDelegate>
 @end
 
 @interface PPWelcomeSheetViewController : UIViewController
@@ -42,7 +38,7 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
 
     UILabel *subtitle = [[UILabel alloc] init];
     subtitle.translatesAutoresizingMaskIntoConstraints = NO;
-    subtitle.text = NSLocalizedString(@"Быстрая установка обоев и видео без лишних шагов.", nil);
+    subtitle.text = NSLocalizedString(@"Быстрая работа с .tendies и каталогом обоев.", nil);
     subtitle.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
     subtitle.textColor = [UIColor secondaryLabelColor];
     subtitle.numberOfLines = 0;
@@ -54,19 +50,13 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
             @"icon": @"doc.badge.plus",
             @"tint": [UIColor colorWithRed:0.15 green:0.68 blue:0.32 alpha:1.0],
             @"title": NSLocalizedString(@"Архивы .tendies / .zip", nil),
-            @"desc": NSLocalizedString(@"Выбирай готовые пакеты на главной и применяй сразу.", nil)
-        },
-        @{
-            @"icon": @"camera.fill",
-            @"tint": appleBlue,
-            @"title": NSLocalizedString(@"Своё видео", nil),
-            @"desc": NSLocalizedString(@"Импортируй ролики из галереи или Файлов во вкладке «Видео».", nil)
+            @"desc": NSLocalizedString(@"Выбирай пакеты на главной и применяй сразу.", nil)
         },
         @{
             @"icon": @"safari.fill",
-            @"tint": [UIColor colorWithRed:0.92 green:0.45 blue:0.10 alpha:1.0],
+            @"tint": appleBlue,
             @"title": NSLocalizedString(@"Каталог обоев", nil),
-            @"desc": NSLocalizedString(@"Скачивай паки во вкладке «Исследуйте» с автоприменением.", nil)
+            @"desc": NSLocalizedString(@"Скачивай паки во вкладке «Исследуйте».", nil)
         }
     ];
 
@@ -182,7 +172,7 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
     UIColor *flatBg = [UIColor colorWithRed:0.965 green:0.969 blue:0.980 alpha:1.0];
     self.view.backgroundColor = flatBg;
 
-    // Скрываем системный TabBar, чтобы убрать эффект жидкого стекла на iOS 26/27
+    // Скрываем системный TabBar, чтобы убрать эффект стекла
     self.tabBar.hidden = YES;
 
     if (@available(iOS 18.0, *)) {
@@ -193,15 +183,11 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
     homeVC.title = NSLocalizedString(@"Главная", nil);
     UINavigationController *homeNav = [[UINavigationController alloc] initWithRootViewController:homeVC];
 
-    PocketPosterVideoViewController *videoVC = [[PocketPosterVideoViewController alloc] init];
-    videoVC.title = NSLocalizedString(@"Видео", nil);
-    UINavigationController *videoNav = [[UINavigationController alloc] initWithRootViewController:videoVC];
-
     PocketPosterExploreViewController *exploreVC = [[PocketPosterExploreViewController alloc] init];
     exploreVC.title = NSLocalizedString(@"Исследуйте", nil);
     UINavigationController *exploreNav = [[UINavigationController alloc] initWithRootViewController:exploreVC];
 
-    self.viewControllers = @[homeNav, videoNav, exploreNav];
+    self.viewControllers = @[homeNav, exploreNav];
     self.selectedIndex = 0;
 
     [self buildFlatBottomDock];
@@ -254,13 +240,12 @@ static NSString * const kPPWelcomeShownKey = @"PPWelcomePresentationShown";
 
     NSArray<NSString *> *titles = @[
         NSLocalizedString(@"Главная", nil),
-        NSLocalizedString(@"Видео", nil),
         NSLocalizedString(@"Исследуйте", nil)
     ];
-    NSArray<NSString *> *icons = @[@"house.fill", @"camera.fill", @"safari.fill"];
+    NSArray<NSString *> *icons = @[@"house.fill", @"safari.fill"];
 
-    NSMutableArray<UIButton *> *buttons = [NSMutableArray arrayWithCapacity:3];
-    for (NSInteger i = 0; i < 3; i++) {
+    NSMutableArray<UIButton *> *buttons = [NSMutableArray arrayWithCapacity:2];
+    for (NSInteger i = 0; i < 2; i++) {
         UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
         btn.translatesAutoresizingMaskIntoConstraints = NO;
         btn.tag = i;
