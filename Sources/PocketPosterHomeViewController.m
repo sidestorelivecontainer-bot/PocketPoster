@@ -135,7 +135,7 @@ static void PPApplyWallpaperPackageAtURL(UIViewController *hostVC, NSURL *fileUR
         [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor],
         [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.webView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]
+        [self.webView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
 
     NSURL *url = [NSURL URLWithString:@"https://cowabun.ga/wallpapers"];
@@ -616,6 +616,7 @@ decideDestinationUsingResponse:(NSURLResponse *)response
     self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
     self.scrollView.alwaysBounceVertical = YES;
     self.scrollView.backgroundColor = bgColor;
+    self.scrollView.contentInset = UIEdgeInsetsMake(0, 0, 60, 0);
     [self.view addSubview:self.scrollView];
 
     self.contentView = [[UIView alloc] init];
@@ -688,17 +689,12 @@ decideDestinationUsingResponse:(NSURLResponse *)response
     [self.contentView addSubview:self.resetCollectionsButton];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    UIView *dockAnchorView = nil;
-    if ([self.tabBarController respondsToSelector:@selector(flatDockView)]) {
-        dockAnchorView = [self.tabBarController valueForKey:@"flatDockView"];
-    }
-    NSLayoutYAxisAnchor *bottomLimitAnchor = dockAnchorView ? dockAnchorView.topAnchor : safe.bottomAnchor;
 
     [NSLayoutConstraint activateConstraints:@[
         [self.scrollView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.scrollView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.scrollView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.scrollView.bottomAnchor constraintEqualToAnchor:bottomLimitAnchor],
+        [self.scrollView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
         [self.contentView.topAnchor constraintEqualToAnchor:self.scrollView.topAnchor],
         [self.contentView.leadingAnchor constraintEqualToAnchor:self.scrollView.leadingAnchor],
